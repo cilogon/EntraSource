@@ -56,22 +56,27 @@ the same call site.
 
 ### Permissions for each call
 
-These permissions are **inferred**. Nothing in the code declares them. Each is taken from
-the "Application" row of the permissions table in the Microsoft Graph v1.0 reference for
-that endpoint. **Inferred -- confirm against the app registration.**
+The app registration is granted two application permissions: **`User.Read.All`** and
+**`GroupMember.Read.All`**. This was checked on 2026-12-04 by decoding the `roles` claim
+of a token issued to the app on TEST, and matches what Missouri approved in 2024. The
+original request did not include `Group.Read.All`, and the plugin works without it. To
+check the current grant yourself, see
+[Check which permissions the token carries](cookbook.md#check-which-permissions-the-token-carries).
 
-| # | Endpoint | Inferred application permission | Notes | Reference |
+Nothing in the code declares these permissions. The table shows which granted permission
+each call relies on, with the Microsoft Graph v1.0 reference for the endpoint.
+
+| # | Endpoint | Granted permission it relies on | Notes | Reference |
 | - | -------- | ------------------------------- | ----- | --------- |
 | 0 | Token request | None (client credentials grant) | The token carries whatever application permissions the app registration has been granted. | -- |
-| 1 | List groups | **Group.Read.All** (inferred -- confirm against the app registration) | The reference lists `Group-NestingSupport.ReadWrite.All` as "least privileged", but that is a write permission. Among read-only permissions it lists `Group.ReadBasic.All` and `Group.Read.All`. `Group.ReadBasic.All` reads only "basic properties"; the docs do not say whether that includes `mailNickname` or a directory extension value, so `Group.Read.All` is the safe inference. | [group-list](https://learn.microsoft.com/en-us/graph/api/group-list?view=graph-rest-1.0&tabs=http), [permissions reference](https://learn.microsoft.com/en-us/graph/permissions-reference) |
-| 2 | List group transitive members | **GroupMember.ReadBasic.All** (inferred -- confirm against the app registration) | `Group.Read.All` is also listed as sufficient. The plugin reads only `id`. Groups with hidden membership also need `Member.Read.Hidden`. | [group-list-transitivemembers](https://learn.microsoft.com/en-us/graph/api/group-list-transitivemembers?view=graph-rest-1.0&tabs=http) |
-| 3 | List a user's transitive memberships | **User.Read.All** (inferred -- confirm against the app registration) | With only `User.Read.All`, Graph may return groups with only `id` and `@odata.type`. The plugin uses only those two fields, so this is enough. | [user-list-transitivememberof](https://learn.microsoft.com/en-us/graph/api/user-list-transitivememberof?view=graph-rest-1.0&tabs=http) |
-| 4 | Get user | **User.Read.All** (inferred -- confirm against the app registration) | | [user-get](https://learn.microsoft.com/en-us/graph/api/user-get?view=graph-rest-1.0&tabs=http) |
-| 5 | List users | **User.Read.All** (inferred -- confirm against the app registration) | | [user-list](https://learn.microsoft.com/en-us/graph/api/user-list?view=graph-rest-1.0&tabs=http) |
+| 1 | List groups | **GroupMember.Read.All** | Works in practice with the granted set, including the `mailNickname` and the gidNumber extension value in `$select`. The reference also lists `Group.ReadBasic.All` and `Group.Read.All`; neither is granted. | [group-list](https://learn.microsoft.com/en-us/graph/api/group-list?view=graph-rest-1.0&tabs=http), [permissions reference](https://learn.microsoft.com/en-us/graph/permissions-reference) |
+| 2 | List group transitive members | **GroupMember.Read.All** | The plugin reads only `id`. Groups with hidden membership also need `Member.Read.Hidden`, which is not granted. | [group-list-transitivemembers](https://learn.microsoft.com/en-us/graph/api/group-list-transitivemembers?view=graph-rest-1.0&tabs=http) |
+| 3 | List a user's transitive memberships | **User.Read.All** (with **GroupMember.Read.All**) | With only `User.Read.All`, Graph may return groups with only `id` and `@odata.type`. The plugin uses only those two fields, so this is enough. | [user-list-transitivememberof](https://learn.microsoft.com/en-us/graph/api/user-list-transitivememberof?view=graph-rest-1.0&tabs=http) |
+| 4 | Get user | **User.Read.All** | | [user-get](https://learn.microsoft.com/en-us/graph/api/user-get?view=graph-rest-1.0&tabs=http) |
+| 5 | List users | **User.Read.All** | | [user-list](https://learn.microsoft.com/en-us/graph/api/user-list?view=graph-rest-1.0&tabs=http) |
 
-In summary, `User.Read.All` plus `Group.Read.All` covers every call above (inferred --
-confirm against the app registration). `Directory.Read.All` alone also appears as a
-sufficient, higher-privileged permission on every one of these endpoints.
+If the grant changes, check this table again: `Directory.Read.All` alone would also
+cover every call above, at a higher privilege.
 
 | If Missouri changes... | What you see in the Registry |
 | ---------------------- | ---------------------------- |
@@ -147,6 +152,19 @@ Members come from `transitiveMembers` (call 2), so a user in a nested group coun
 member of every source group above it. Only user objects are kept (the
 `microsoft.graph.user` cast). Membership is refreshed only by an inventory, not by a
 retrieve.
+
+Why only user objects: a source group's members can include other groups. In January
+2025, before the cast was used, a nested group's object id was taken as a member and
+stored as a source record. Retrieving it as a user failed, and the sync logged "Backend
+did not provide a valid Primary Name" for it. The cast keeps groups out of the inventory
+while their user members still count through the transitive listing.
+
+Why every inventory reads full memberships: Microsoft Graph has delta queries that return
+only what changed since the last call, for groups and for users, but its documentation
+describes none for transitive membership, and the delta query for groups reports direct
+members only (a nested group appears as a member, not its users). Following nested
+groups with delta queries would mean tracking every nested group separately. The plugin
+instead reads each source group's full transitive membership at every full inventory.
 
 ### mail is the search key
 
