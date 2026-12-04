@@ -15,6 +15,9 @@ configured, and link to the COmanage Registry
 [technical manual](https://spaces.at.internet2.edu/display/COmanage/COmanage+Registry+Technical+Manual)
 for the details.
 
+Steps that need a hands-on check end with a "Check:" link to the command for it on the
+[Cookbook](cookbook.md) page.
+
 Related pages: [How sync works](how-sync-works.md),
 [Configuration](configuration.md), [Entra contract](entra-contract.md),
 [Assumptions and known gaps](assumptions-and-gaps.md), and
@@ -76,6 +79,7 @@ Two facts drive most cases, so every checklist below checks them first:
 - The start time is also stored in the `inventory_cache_start` column of the plugin's
   `entra_sources` table (with the Registry's table prefix). It is not shown in the UI;
   see the note under [EntraSource fields](configuration.md#entrasource-fields).
+  Check: [query](cookbook.md#when-the-last-full-inventory-started).
 
 Add the configured "Maximum inventory cache lifetime" to that start time. Before that
 moment, no change made in Entra after the start time can reach the Registry.
@@ -127,6 +131,8 @@ Symptom: no Org Identity from the EntraSource source for the user, or no CO Pers
    member of a nested group counts, but only user objects are counted
    ([Membership is transitive](entra-contract.md#membership-is-transitive)). Check in
    Entra which groups the user is in.
+   Check: [list a user's groups](cookbook.md#list-a-users-groups), or
+   [list a group's members](cookbook.md#list-a-groups-members).
 
 6. **Plugin: does that group match the source group filter, or is it a hardcoded
    group?** Every source group has a CO Group of the same name in the CO, of type
@@ -139,6 +145,8 @@ Symptom: no Org Identity from the EntraSource source for the user, or no CO Pers
    A CO Group can outlive its source group, so its presence alone does not prove the
    group is still a source group
    ([CO Groups are kept when a source group disappears](assumptions-and-gaps.md#co-groups-are-kept-when-a-source-group-disappears)).
+   Check: [list the source groups](cookbook.md#list-the-source-groups-and-their-gidnumbers)
+   in Entra and [the stored source groups](cookbook.md#stored-source-groups).
 
 7. **Plugin: does retrieve fail for this user?** The Registry creates the Org Identity by
    calling retrieve with the user's object id. If a configured Schema Extension
@@ -150,6 +158,11 @@ Symptom: no Org Identity from the EntraSource source for the user, or no CO Pers
    The failure appears in the sync job history and in the Registry error log. See
    [User attributes](entra-contract.md#user-attributes) and
    [Schema Extension Properties](configuration.md#schema-extension-properties).
+   Check: [look up the user](cookbook.md#look-up-a-user) with the configured extension
+   properties, or, if the log shows only an object id,
+   [whether it is a user or a group](cookbook.md#is-this-object-id-a-user-or-a-group).
+   To retry one user, [sync one record](cookbook.md#run-the-sync-job-by-hand) (this
+   changes the Registry).
 
 8. **Registry checkpoint: is the Org Identity linked to a CO Person?** If the Org
    Identity exists but there is no CO Person, look at the pipeline attached to the
@@ -214,6 +227,8 @@ member after being removed in Entra).
      transitive member of the Entra group
      ([Membership is transitive](entra-contract.md#membership-is-transitive)), then
      steps 2 and 3 again.
+     Check: [the user's stored memberships](cookbook.md#a-users-stored-record-and-memberships)
+     and [the user's groups in Entra](cookbook.md#list-a-users-groups).
    - **Y is present:** the plugin did its part. Go on to step 6.
 
 6. **Registry checkpoint: did group mapping run for this Org Identity?** The Registry
@@ -259,6 +274,8 @@ is right.
    [Registry objects created for each source group](how-sync-works.md#registry-objects-created-for-each-source-group),
    [The gidNumber extension](entra-contract.md#the-gidnumber-extension), and
    [gidNumber extension property name](assumptions-and-gaps.md#gidnumber-extension-property-name).
+   - Check: [the group's gidNumber in Entra](cookbook.md#list-the-source-groups-and-their-gidnumbers)
+     and [the stored value](cookbook.md#stored-source-groups).
    - *What to do:* set a gidNumber on the group in Entra. A source group stored without
      a gidNumber picks up the value at the next full inventory.
    - If the Identifier exists but its value differs from Entra, the stored value is never

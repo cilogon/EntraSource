@@ -54,7 +54,8 @@ as Organizational Identities, CO Groups, and Unix cluster groups. See
   `docs/assumptions-and-gaps.md`, Graph calls and permissions in
   `docs/entra-contract.md`, sync timing and created objects in
   `docs/how-sync-works.md`, field meanings in `docs/configuration.md`, log
-  messages in `docs/developer-guide.md`) and link to it from elsewhere.
+  messages in `docs/developer-guide.md`, hands-on Graph, SQL, and sync-job
+  commands in `docs/cookbook.md`) and link to it from elsewhere.
 - Don't: Put hostnames, credentials, or the names of Missouri pipeline or
   provisioner configurations in `docs/`; the repository is public.
 - Don't: Introduce new dependencies without approval.

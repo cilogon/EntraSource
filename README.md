@@ -22,6 +22,8 @@ developer guide covers the internals for whoever maintains the plugin.
   extension properties, and the Registry server records and Unix Cluster it needs.
 - [Troubleshooting](docs/troubleshooting.md): step-by-step diagnosis for a user missing
   from the Registry, missing from a CO Group, or not provisioned to LDAP or DynamoDB.
+- [Cookbook](docs/cookbook.md): copyable commands for the hands-on checks: Microsoft
+  Graph lookups, queries against the plugin's tables, and running the sync job by hand.
 - [Entra contract](docs/entra-contract.md): every Microsoft Graph call, permission,
   and attribute the plugin depends on, and what changes in the Registry if Entra
   changes.
@@ -36,3 +38,6 @@ developer guide covers the internals for whoever maintains the plugin.
 - [ITRSS solution architecture overview](https://github.com/cilogon/itrss-policies/blob/main/ITRSS-Solution-Architecture.md):
   how EntraSource fits with the other ITRSS Registry plugins and services. The overview
   is in a private repository for ITRSS and CILogon staff.
+- [ITRSS operations](https://github.com/cilogon/itrss-policies/blob/main/ITRSS-Operations.md):
+  hostnames and access for each environment, Registry checks, and incident history. Also
+  in the private repository.
